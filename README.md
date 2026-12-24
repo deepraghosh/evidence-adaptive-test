@@ -23,54 +23,61 @@ The real-data examples test $H_0: \boldsymbol \mu_1 = \boldsymbol \mu_2$ for two
 
 For each conditionally calibrated comparison, the code generates a fresh set of null reference draws conditional on the observed augmented scatter matrix. All methods share these reference draws within the replicate, and estimated quantities are refitted on each draw. The reference sampler requires only the observed pair and the Wishart degrees of freedom. In Setting K, the test scores can use the known covariance. The real-data analyses use the analytic and asymptotic calibrations described in the real-data guide.
 
-## Start here
+## Reproduce the results
 
-Use the [simulation guide](simulations/README.md) or [plain-text guide](simulations/README.txt) for the full table index and executable R examples. Base R is sufficient for the saved results. Acceleration with Rcpp and a C++ compiler is optional.
+The [simulation guide](simulations/README.md) and its [plain-text version](simulations/README.txt) give the R commands for each table and figure. The [TCGA guide](real%20data%20analysis/README.md) covers the two protein-profile comparisons. The saved results and reference checks require only base R.
 
 ### Main paper
 
-* **Tables 1–5 and Figure 1** cover design parameters, fixed-design power and the matched-pair curves. Start in R with `source("simulations/EA_run.R")` from the repository root.
-* **Table 6** reports null rejection intervals for the module and moving-average designs. **Table 7** compares analytic EA with the best conditionally calibrated comparator in Tables 4 and 5.
+| Item | What it reports | Where to start |
+|---|---|---|
+| Table 1 | Parameters for the nine matched-pair designs | `simulation_designs()` in [EA_simulations.R](simulations/EA_simulations.R) |
+| Tables 2 and 3 | Power in matched pairs, two-block alternatives and controls with known and estimated covariance | [Fixed-design results](simulations/results/fixed_R1000_B99.rds), keys `2` and `3` from `make_tables()` |
+| Tables 4 and 5 | Power for a correlated module and a moving-average peak | Same fixed run, keys `4` and `5` |
+| Table 6 | Wilson intervals for null rejection probabilities in the module and moving-average designs | Fixed-run null estimates and the [interval calculation](simulations/README.md) |
+| Table 7 | Analytic EA versus the strongest conditionally calibrated comparator in Tables 4 and 5 | `make_table_7()` in the [simulation guide](simulations/README.md) |
+| Figure 1 | Matched-pair power as correlation, dimension and amplitude vary | [Figure 1](simulations/results/figures/Figure_1.pdf) |
 
 ### Supplement
 
-* **Table S1.1** gives Gaussian probabilities by deterministic integration. The simulation guide includes a self-contained R calculation.
-* **Table S2.1** gives the two TCGA comparisons. Run `Rscript "real data analysis/RUN_data_analysis.R"` from the repository root to check the 14 values against the frozen references.
-* **Tables S4.1 and S4.2** report the fixed-design null intervals. **Table S5.1** gives the broader designs. **Tables S6.1 and S6.2** and **Figure S6.1** show their power.
-* **Tables S7.1 and S7.2** compare analytic EA, its components and pooled procedures in D1–D5.
-* **Tables S9.1 and S10.1** use the shared conditional calibration described in Section S8. Run `Rscript --vanilla simulations/EA_supplement.R` from the repository root to rebuild the [two tables](simulations/results/supplement/) from saved ranks. Add `--replay` to regenerate the ranks from the archived seed states. The [replay guide](simulations/results/supplement/README.md) explains both modes.
+| Item | What it reports | Where to start |
+|---|---|---|
+| Table S1.1 | Colorectal and stomach cancer protein profiles | [TCGA inputs and analysis](real%20data%20analysis/README.md) |
+| Section S2 | Statistics, estimators and calibration | [EA_methods.R](simulations/EA_methods.R) and [EA_simulations.R](simulations/EA_simulations.R) |
+| Tables S3.1 and S3.2 | Wilson intervals for 12 fixed-design null groups | [Fixed-design results](simulations/results/fixed_R1000_B99.rds) |
+| Table S4.1 | Fourteen broader designs, O1–O14 | `simulation_designs()` in [EA_simulations.R](simulations/EA_simulations.R) |
+| Tables S5.1 and S5.2 | Power for the broader designs in the two covariance settings | [Broader results](simulations/results/broader_R1000_B99.rds), keys `S4` and `S5` from `make_tables()` |
+| Figure S5.1 | Power curves for the broader designs | [Figure S5.1](simulations/results/figures/Figure_S1.pdf) |
+| Tables S6.1 and S6.2 | Analytic EA, its components, pooled Bonferroni and marginal Simes in D1–D5 | [Component results](simulations/results/components_R1000.rds) and `run_component_benchmarks()` |
+| Table S7.1 | Analytic EA power bound, simulated powers and exact Hotelling power in M5, C1 and C3 | [Power comparison](simulations/results/supplement/Table_S7_1.csv) and `run_power_comparison()` |
+| Table S8.1 | EA, the Srivastava–Du test and four ridge choices | [Diagonal and ridge comparisons](simulations/results/supplement/Table_S8_1.csv) |
+| Table S9.1 | EA, two marginal higher criticism tests, Cauchy combination and Chen–Qin | [Marginal comparisons](simulations/results/supplement/Table_S9_1.csv) |
+| Section S10.4 | Gaussian power at equal size for one pair and repeated pairs | Final integration example in the [simulation guide](simulations/README.md) |
 
-```text
-evidence-adaptive-test/
-├── README.md
-├── README.txt
-├── simulations/
-│   ├── README.md
-│   ├── README.txt
-│   ├── EA_run.R
-│   ├── EA_methods.R
-│   ├── EA_simulations.R
-│   ├── EA_fast.cpp
-│   ├── EA_component_benchmarks.R
-│   ├── EA_supplement.R
-│   ├── EA_reference_bank.cpp
-│   └── results/
-│       ├── figures/
-│       └── supplement/
-└── real data analysis/
-    ├── README.md
-    ├── RUN_data_analysis.R
-    ├── EA_unknown_covariance_realdata.R
-    ├── EA_manuscript_simulations.R
-    ├── TCGA_Datahub_navigation_instructions.txt
-    ├── data/
-    └── [reference values, checksums, and source attribution]
+### Run from the repository root
+
+In R, the following example displays Table 3 and reproduces Table S7.1. The power bound applies to analytic EA. The two Hotelling columns use the classical F calibration and the conditional rank calibration of the same quadratic statistic.
+
+```r
+source("simulations/EA_run.R")
+fixed <- readRDS("simulations/results/fixed_R1000_B99.rds")
+print(make_tables(fixed)[["3"]])
+
+source("simulations/EA_component_benchmarks.R")
+power <- run_power_comparison()
+cols <- names(read.csv("simulations/results/supplement/Table_S7_1.csv"))
+print(power[cols], digits = 4, row.names = FALSE)
 ```
 
-## Reproducibility
+In a terminal, run the first command to check all 14 TCGA p-values. The second rebuilds Tables S8.1 and S9.1 from the saved conditional ranks and checks 144 EA and MinP rejection counts.
 
-The conditional runs use master seed `20261118` and `B = 99` reference draws per observed dataset. The table runs use `R = 1000` evaluation replicates per setting, and the figure runs use `R = 200`. The analytic component study uses seed `20261119` and `R = 1000`. All studies use level `.05`.
+```sh
+Rscript --vanilla "real data analysis/RUN_data_analysis.R"
+Rscript --vanilla simulations/EA_supplement.R
+```
 
-The `simulations/results/` folder contains the saved simulation results and the PDFs for Figures 1 and S6.1. The conditional-run results record the simulation settings and random-number streams.
+### Random-number streams and saved results
 
-The real-data folder includes frozen TCGA measurements with checksum verification and upstream attribution in [SOURCE_DATA.txt](real%20data%20analysis/SOURCE_DATA.txt). Data terms are recorded there separately from the analysis code.
+The conditional runs use master seed `20261118` and 99 reference draws per observed dataset. The table runs use 1,000 evaluation replicates per setting. The two figures use [200 replicates per setting](simulations/results/figure_R200_B99.rds). Tables 7 and S7.1 reuse the fixed study's observed datasets. The separate analytic component study in Tables S6.1 and S6.2 uses seed `20261119` and 1,000 replicates. All studies use level .05.
+
+See the [replay instructions](simulations/results/supplement/README.md) for the saved seed states, paired differences and full regeneration of the reference draws. The [TCGA source notes](real%20data%20analysis/SOURCE_DATA.txt) describe data attribution and checksums.

@@ -14,10 +14,10 @@ the scatter matrix and quantities fitted from it.
 | `EA_methods.R` | EA and comparator scores |
 | `EA_simulations.R` | Fixed design registry, conditional reference sampler, estimates, and Wilson intervals |
 | `EA_fast.cpp` | Optional C++ acceleration |
-| `EA_component_benchmarks.R` | Analytic EA and component comparisons for Tables S7.1 and S7.2 |
-| `EA_supplement.R` | Paired fixed-design comparisons in Tables S9.1 and S10.1 |
+| `EA_component_benchmarks.R` | Analytic component tests for S6.1 and S6.2, power bound and estimates for S7.1 |
+| `EA_supplement.R` | Paired comparisons for S8.1 and S9.1 |
 | `EA_reference_bank.cpp` | Optional acceleration for the supplementary replay |
-| `results/` | Saved simulations and the PDFs for Figures 1 and S6.1 |
+| `results/` | Saved simulations and the PDFs for Figures 1 and S5.1 |
 
 Open `EA_run.R` in RStudio, select **Session → Set Working Directory →
 To Source File Location**, then click **Source**, or run the following
@@ -27,12 +27,12 @@ from the `simulations` folder.
 source("EA_run.R")
 ```
 
-Sourcing defines the functions and the full design registry. The run
-commands below are explicit. Viewing the tables or plots does not write
-files. The archived conditional runs used `backend = "cpp"`, which
-requires Rcpp and a C++ compiler. Use `backend = "R"` for the base R
-implementation. `workers = 1L` runs serially. Long conditional runs can
-be skipped by loading the saved results.
+Sourcing defines the functions and the full design registry. Use `View()`
+in RStudio or `print()` in a terminal. The saved results let you inspect
+the tables without rerunning the simulations. The archived conditional
+runs used `backend = "cpp"`, which requires Rcpp and a C++ compiler. Use
+`backend = "R"` for the base R implementation. Set `workers = 1L` to run
+serially.
 
 ## Conditional calibration and budgets
 
@@ -63,8 +63,10 @@ All tests use nominal level `.05`. The conditional table runs use
 per observation. The figure runs use `R = 200` and `B = 99`. Table 7
 applies the analytic EA cutoff to the same observations as Tables 4
 and 5, and uses their conditionally calibrated comparator powers.
-Tables S7.1 and S7.2 apply the analytic procedures at level `.05` using
-`R = 1000` outer replicates.
+Tables S6.1 and S6.2 use a separate set of `R = 1000` replicates for
+the analytic procedures. Table S7.1 uses the observations from Table 3
+for M5, C1 and C3 in Setting W. It reports both analytic and conditionally
+calibrated EA power.
 
 ## Table and figure index
 
@@ -76,21 +78,31 @@ Tables S7.1 and S7.2 apply the analytic procedures at level `.05` using
 | Table 6 | Wilson null intervals for the module and moving-average designs | `result$type1` from the fixed run |
 | Table 7 | Analytic EA power and the best conditionally calibrated comparator from Tables 4 and 5 | `make_table_7(result)` below |
 | Figure 1 | Matched-pair robustness | `results/figure_R200_B99.rds`, `results/figures/Figure_1.pdf` |
-| Table S1.1 | Gaussian rejection probabilities for one pair and repeated pairs | Deterministic integration in the Table S1.1 example below |
-| Table S2.1 | Two TCGA protein-expression comparisons | [Real-data guide](../real%20data%20analysis/README.md) |
-| Tables S4.1 and S4.2 | Wilson null intervals for 12 matched and control groups in the two covariance settings | `result$type1` from the fixed run |
-| Table S5.1 | Fourteen broader designs O1–O14 | `simulation_designs()` |
-| Tables S6.1 and S6.2 | Power in the broader designs, known and estimated covariance | `results/broader_R1000_B99.rds` |
-| Figure S6.1 | Correlation, dimension and amplitude in the broader designs | `results/figure_R200_B99.rds`, `results/figures/Figure_S1.pdf` |
-| Tables S7.1 and S7.2 | Analytic power and Wilson null intervals for D1–D5 | `results/components_R1000.rds` |
-| Table S9.1 | EA, Srivastava–Du and four ridge choices | [Table_S9_1.csv](results/supplement/Table_S9_1.csv) |
-| Table S10.1 | EA, marginal HC*, HC+, Cauchy combination and one-sample Chen–Qin | [Table_S10_1.csv](results/supplement/Table_S10_1.csv) |
+| Table S1.1 | Two TCGA protein-expression comparisons | [Real-data guide](../real%20data%20analysis/README.md) |
+| Tables S3.1 and S3.2 | Wilson null intervals for 12 matched and control groups in the two covariance settings | `result$type1` from the fixed run |
+| Table S4.1 | Fourteen broader designs O1–O14 | `simulation_designs()` |
+| Tables S5.1 and S5.2 | Power in the broader designs, known and estimated covariance | `results/broader_R1000_B99.rds` |
+| Figure S5.1 | Correlation, dimension and amplitude in the broader designs | `results/figure_R200_B99.rds`, `results/figures/Figure_S1.pdf` |
+| Tables S6.1 and S6.2 | Analytic power and Wilson null intervals for D1–D5 | `results/components_R1000.rds` |
+| Table S7.1 | EA power bound, analytic EA, classical Hotelling and four conditional tests | [Table_S7_1.csv](results/supplement/Table_S7_1.csv) |
+| Table S8.1 | EA, Srivastava–Du and four ridge choices | [Table_S8_1.csv](results/supplement/Table_S8_1.csv) |
+| Table S9.1 | EA, marginal HC*, HC+, Cauchy combination and one-sample Chen–Qin | [Table_S9_1.csv](results/supplement/Table_S9_1.csv) |
+| Section S10.4 | Exact-size Gaussian comparisons for one pair and repeated pairs | Deterministic integration in the last R example below |
 
-The printed table numbers follow the revised manuscript. The functions and files retain their original internal names. In particular, the keys `"S4"` and `"S5"` in `make_tables()` supply Tables S6.1 and S6.2. The stored filename `Figure_S1.pdf` supplies Figure S6.1. Use the Wilson intervals below for Tables 6, S4.1 and S4.2. The corresponding entries of `make_tables()` give point estimates.
+The functions use short keys for some outputs. In `make_tables()`,
+`"S4"` and `"S5"` give the power estimates in Tables S5.1 and S5.2.
+The keys `"S1"`, `"S2"` and `"S6"` give point estimates for the groups in
+Tables S3.1, S3.2 and 6, respectively. Use `result$type1` and the Wilson
+interval example below for those three tables. The file `Figure_S1.pdf`
+contains Figure S5.1.
 
-Use three decimal places for Tables 2–7, S4.1, S4.2, S6.1, S6.2, S9.1 and S10.1. Tables S1.1, S7.1 and S7.2 use four decimal places. Estimated-covariance rows of Tables 4–6 display unavailable IHC values as dashes. For Table S2.1, retain the reported strings or log-scale values in `EXPECTED_VALUES.csv` to avoid underflow for the smallest p-values.
+Display Tables 2–7, S3.1, S3.2, S5.1, S5.2, S7.1, S8.1 and S9.1 to three
+decimal places and Tables S6.1 and S6.2 to four. Estimated-covariance
+rows of Tables 4–6 display unavailable IHC values as dashes. For Table
+S1.1, retain the reported strings or log-scale values in `EXPECTED_VALUES.csv`
+to avoid underflow for the smallest p-values.
 
-## Fixed designs for Tables 2–7, S4.1 and S4.2
+## Fixed designs for Tables 2–7, S3.1 and S3.2
 
 Choose one of these ways to assign `result`.
 
@@ -135,7 +147,7 @@ for the other tables. For Tables 4 and 5 the `setting` column is the
 amplitude and the `panel` column identifies the covariance setting.
 IHC is evaluated only in the known-covariance panel.
 
-## Null rejection intervals for Tables 6, S4.1 and S4.2
+## Null rejection intervals for Tables 6, S3.1 and S3.2
 
 Use the same `result`. The object `result$type1` keeps point estimates
 and the lower and upper pointwise 95% Wilson endpoints at full
@@ -159,9 +171,9 @@ null_table <- function(rows, settings, methods = null_methods) {
 
 fixed_labels <- c("M1", "M2", "M3", "M4", "M5/M6/M7", "M8", "M9",
                   "B1/B2", "B3/B4", "C1", "C2", "C3")
-TableS4_1 <- null_table(subset(result$type1, family == "matched" & panel == "known"),
+TableS3_1 <- null_table(subset(result$type1, family == "matched" & panel == "known"),
                      fixed_labels)
-TableS4_2 <- null_table(subset(result$type1, family == "matched" & panel == "unknown"),
+TableS3_2 <- null_table(subset(result$type1, family == "matched" & panel == "unknown"),
                      fixed_labels, null_methods[names(null_methods) != "IHC"])
 
 additional_labels <- c("Correlated module", "Moving average peak")
@@ -172,12 +184,12 @@ Table6 <- rbind(
   cbind(Panel = "Estimated", null_table(subset(additional, panel == "unknown"),
                                        additional_labels))
 )
-View(TableS4_1)
-View(TableS4_2)
+View(TableS3_1)
+View(TableS3_2)
 View(Table6)
 ```
 
-## Design parameters for Tables 1 and S5.1
+## Design parameters for Tables 1 and S4.1
 
 The design registry `designs <- simulation_designs()` supplies all
 means, covariance matrices, and degrees of freedom. To view the
@@ -196,7 +208,7 @@ Table1 <- do.call(rbind, lapply(seq_along(matched_ids), function(i) {
 
 points <- subset(designs$display, study == "broader")
 points <- points[match(paste0("O", 1:14), points$setting), ]
-TableS5_1 <- do.call(rbind, lapply(seq_len(nrow(points)), function(i) {
+TableS4_1 <- do.call(rbind, lapply(seq_len(nrow(points)), function(i) {
   point <- points[i, ]
   g <- designs$groups[[point$group]]
   variable <- c(rho = "Correlation", dimension = "Dimension", amplitude = "Amplitude")
@@ -205,13 +217,13 @@ TableS5_1 <- do.call(rbind, lapply(seq_len(nrow(points)), function(i) {
              a = g$means[[point$setting]][1])
 }))
 View(Table1)
-View(TableS5_1)
+View(TableS4_1)
 ```
 
 The alternative O5 is also the amplitude-two point in the figure.
 It appears once in the design and power tables.
 
-## Power in the broader designs for Tables S6.1 and S6.2
+## Power in the broader designs for Tables S5.1 and S5.2
 
 ```r
 # Read the saved broader study.
@@ -232,13 +244,13 @@ Then display the two panels.
 
 ```r
 broader_tables <- make_tables(broader)
-TableS6_1 <- broader_tables[["S4"]]
-TableS6_2 <- subset(broader_tables[["S5"]], select = -IHC)
-View(TableS6_1)
-View(TableS6_2)
+TableS5_1 <- broader_tables[["S4"]]
+TableS5_2 <- subset(broader_tables[["S5"]], select = -IHC)
+View(TableS5_1)
+View(TableS5_2)
 ```
 
-## The twelve panels of Figures 1 and S6.1
+## The twelve panels of Figures 1 and S5.1
 
 Use the saved `R = 200` estimates to match the plots in the manuscript.
 
@@ -247,7 +259,7 @@ figure_result <- readRDS(file.path(bundle_dir, "results", "figure_R200_B99.rds")
 
 plot_figure(figure_result, 1)  # Choose 1 through 12.
 plot_six_panels(figure_result, "main")     # Figure 1.
-plot_six_panels(figure_result, "broader")  # Figure S6.1.
+plot_six_panels(figure_result, "broader")  # Figure S5.1.
 ```
 
 Panels 1–6 refer to the matched-pair comparison, and panels 7–12 refer
@@ -370,7 +382,7 @@ View(Table7)
 View(attr(Table7, "analytic_null"))
 ```
 
-## Analytic component comparisons in Tables S7.1 and S7.2
+## Analytic component comparisons in Tables S6.1 and S6.2
 
 These five designs use the same marginal and precision-adjusted input
 p-values for each comparator. The tables display EA, marginal and
@@ -394,68 +406,139 @@ Then prepare the two tables.
 ```r
 methods <- c("EA", "Bonf_P", "Bonf_Q", "Pooled", "Simes_P")
 columns <- c("design", "covariance", methods)
-TableS7_1 <- components$power[, columns]
-TableS7_1 <- TableS7_1[order(match(TableS7_1$covariance, c("known", "sample")),
-                        TableS7_1$design), ]
+TableS6_1 <- components$power[, columns]
+TableS6_1 <- TableS6_1[order(match(TableS6_1$covariance, c("known", "sample")),
+                        TableS6_1$design), ]
 
-TableS7_2 <- components$type1[, columns]
-TableS7_2 <- TableS7_2[order(match(TableS7_2$covariance, c("known", "sample")),
-                        TableS7_2$design), ]
+TableS6_2 <- components$type1[, columns]
+TableS6_2 <- TableS6_2[order(match(TableS6_2$covariance, c("known", "sample")),
+                        TableS6_2$design), ]
 z <- qnorm(.975)
 total <- components$R
 for (method in methods) {
-  p <- TableS7_2[[method]]
+  p <- TableS6_2[[method]]
   center <- (p + z^2 / (2 * total)) / (1 + z^2 / total)
   half <- z * sqrt(p * (1 - p) / total + z^2 / (4 * total^2)) /
     (1 + z^2 / total)
-  TableS7_2[[method]] <- sprintf("[%.4f,%.4f]",
+  TableS6_2[[method]] <- sprintf("[%.4f,%.4f]",
                                pmax(0, center - half), pmin(1, center + half))
 }
-View(TableS7_1)
-View(TableS7_2)
+View(TableS6_1)
+View(TableS6_2)
 ```
 
 The value `"sample"` in the component result identifies estimated
 covariance. Point estimates of the null rejection probabilities are
 available in `components$type1`. To save any table to your chosen
-directory, call `write.csv(TableS7_1, "Table_S7_1.csv", row.names = FALSE)`,
+directory, call `write.csv(TableS6_1, "Table_S6_1.csv", row.names = FALSE)`,
 substituting the table object and file name as needed.
 
-## Tables S9.1 and S10.1
+## EA power with estimated covariance in Table S7.1
 
-Section S8 describes the shared conditional calibration for these two tables. In a terminal in the `simulations` directory, run the first command to rebuild both tables from the saved ranks. Use the second command for a complete replay from the saved streams.
+Start in the `simulations` directory and read the saved comparison.
+
+```r
+saved_S7_1 <- read.csv("results/supplement/Table_S7_1.csv")
+print(saved_S7_1, row.names = FALSE)
+```
+
+To reproduce the comparison from `results/fixed_R1000_B99.rds`, run the
+following commands in the same session. They compare each entry with the
+saved result at the three decimal places used in the table.
+
+```r
+source("EA_component_benchmarks.R")
+power_comparison <- run_power_comparison()
+columns <- c("design", "EA_bound", "analytic_EA", "exact_Hotelling",
+             "rank_EA", "rank_MinP", "rank_ZMax", "rank_Hotelling")
+TableS7_1 <- power_comparison[, columns]
+stopifnot(identical(names(saved_S7_1), columns),
+          identical(TableS7_1$design, saved_S7_1$design),
+          all(round(TableS7_1[-1], 3) == round(saved_S7_1[-1], 3)))
+print(data.frame(design = TableS7_1$design, round(TableS7_1[-1], 3)),
+      row.names = FALSE)
+print(power_comparison[c("design", "marginal_bound", "adjusted_bound")],
+      row.names = FALSE)
+```
+
+The rows use `d = 50`, `n = 249` and correlation `.95` in the first pair.
+The two component bounds in the last command are the largest marginal
+and adjusted rejection probabilities at cutoff `.05 / (2 * d)`.
+`wishart_power_bound()` integrates the adjusted noncentral F tail over
+a beta mixture with Poisson weights. The larger of the two bounds,
+`EA_bound`, applies to the analytic EA rule.
+
+`run_power_comparison()` replays the 1,000 observed datasets per design
+using the saved streams from Table 3 (master seed `20261118`). It applies
+the analytic EA rule to those observations and reads the four conditional
+powers from the saved rejection counts. The `rank_` columns use 99 reference
+draws per dataset. `rank_Hotelling` is the `Quadratic` column in Setting W
+of Table 3. `exact_Hotelling` evaluates the classical F test's power
+directly from the noncentral F distribution.
+
+## Tables S8.1 and S9.1
+
+The two comparisons share observations and reference draws. In a terminal
+in the `simulations` directory, run the first command to rebuild both tables
+from the saved ranks. Use the second command for a complete replay from
+the saved streams.
 
 ```sh
 Rscript --vanilla EA_supplement.R
 Rscript --vanilla EA_supplement.R --replay
 ```
 
-The [replay guide](results/supplement/README.md) explains the optional `--fast` flag, worker settings and output columns. The script reads the original archive and writes only to `results/supplement/`. It uses the fixed-design master seed `20261118`, the 14 saved stream states and the original ordering of draws. The 22 power rows precede the 14 null groups. The first two columns identify the group and the alternative or null. K denotes known covariance and W denotes estimated covariance. The sample-based diagonal and ridge tests in Table S9.1 and the CQ statistic in Table S10.1 each have one column per statistic shared by K and W.
+The [replay guide](results/supplement/README.md) explains the optional `--fast` flag, worker settings and output columns.
+The script reads the fixed-design archive and writes only to
+`results/supplement/`. It uses the master seed `20261118`, the 14 saved
+stream states and the original ordering of draws.
+
+The 22 power rows precede the 14 null groups. The first two columns
+identify the group and the alternative or null. K denotes known
+covariance and W denotes estimated covariance. The sample-based diagonal
+and ridge tests in Table S8.1 and the CQ statistic in Table S9.1 each
+have one column per statistic shared by K and W.
 
 ```r
 supp_dir <- file.path(bundle_dir, "results", "supplement")
+TableS8_1 <- read.csv(file.path(supp_dir, "Table_S8_1.csv"))
 TableS9_1 <- read.csv(file.path(supp_dir, "Table_S9_1.csv"))
-TableS10_1 <- read.csv(file.path(supp_dir, "Table_S10_1.csv"))
 paired <- read.csv(file.path(supp_dir, "paired_differences.csv"))
-stopifnot(nrow(TableS9_1) == 36, nrow(TableS10_1) == 36,
-          identical(TableS9_1[c("group", "setting", "EA_K", "EA_W")],
-                    TableS10_1[c("group", "setting", "EA_K", "EA_W")]))
+stopifnot(nrow(TableS8_1) == 36, nrow(TableS9_1) == 36,
+          identical(TableS8_1[c("group", "setting", "EA_K", "EA_W")],
+                    TableS9_1[c("group", "setting", "EA_K", "EA_W")]))
+print(TableS8_1, row.names = FALSE)
 print(TableS9_1, row.names = FALSE)
-print(TableS10_1, row.names = FALSE)
 ```
 
-The paired differences are EA minus the comparator. Their standard errors use the variation of within-replicate differences in rejection indicators. The two tables use conditional ranks for EA. Table 7 and Tables S7.1 and S7.2 use the analytic EA cutoff. The additional tests do not enter the selection of the strongest baseline in Table 7.
-
-## Table S2.1
-
-Run `Rscript "real data analysis/RUN_data_analysis.R"` from the repository root. This uses the frozen inputs and checks the estimates against `EXPECTED_VALUES.csv`. The TCGA calibration is described in the [real-data guide](../real%20data%20analysis/README.md).
+The paired differences are EA minus the comparator. Their standard errors
+use the variation of within-replicate differences in rejection indicators.
+Both tables use conditional ranks for EA. The additional tests in S8.1
+and S9.1 do not enter the selection of the strongest comparator in Table 7.
 
 ## Table S1.1
 
-This table uses deterministic Gaussian probabilities. Run this self-contained block in a fresh R session. It integrates over one standard normal variable conditional on the other and combines independent block probabilities. For the exact-size columns, the individual cutoff for EA equals half its local Simes cutoff in `cutoffs`. Pool already uses a single-input cutoff. The analytic EA column uses the fixed local cutoff 0.05/50.
+From the repository root, run `Rscript "real data analysis/RUN_data_analysis.R"`
+to apply the two TCGA analyses to the supplied inputs and check the results
+against `EXPECTED_VALUES.csv`. The calibration is described in the
+[real-data guide](../real%20data%20analysis/README.md).
+
+## Gaussian calculations for Section S10.4
+
+This example reproduces the power comparisons in the text of Section S10.4.
+Run it in a fresh R session. The first pair has the M5 signal in both
+designs. The remaining 48 coordinates are independent in `M5` and form
+24 further correlated pairs in `M5_repeated`. Integrating over one standard
+normal variable conditional on the other gives the block probabilities.
+The code multiplies the acceptance probabilities of independent blocks
+and solves for the cutoff of each test at size .05.
+
+The exact-size powers in the text are the `EA`, `MinP`, `Z-Max` and `Pool`
+columns. The `Analytic_EA` column instead uses the fixed local cutoff
+`0.05 / 50`. The null rows, C1, C3 and Mahalanobis powers provide checks.
 
 ```r
-# Gaussian probabilities for Table S1.1. Standard R only.
+# Deterministic Gaussian probabilities for Section S10.4.
 rho <- .95
 s <- sqrt(1 - rho^2)
 alpha <- .05
@@ -527,10 +610,18 @@ one_row <- function(mu, pairs = 1L) {
   mahal <- pchisq(qchisq(1 - alpha, d), d, ncp = lambda, lower.tail = FALSE)
   c(Analytic_EA = reject(alpha / d, mu, "EA", pairs), exact, Mahalanobis = mahal)
 }
-TableS1_1 <- rbind(Null = one_row(zero), Null_repeated = one_row(zero, 25L),
-                   M5 = one_row(M5), M5_repeated = one_row(M5, 25L),
-                   C1 = one_row(c(3.5, 3.5)), C3 = one_row(c(1.25, 0)))
-print(formatC(TableS1_1, format = "f", digits = 4), quote = FALSE)
+gaussian_power <- rbind(
+  Null = one_row(zero), Null_repeated = one_row(zero, 25L),
+  M5 = one_row(M5), M5_repeated = one_row(M5, 25L),
+  C1 = one_row(c(3.5, 3.5)), C3 = one_row(c(1.25, 0))
+)
+print(formatC(gaussian_power, format = "f", digits = 4), quote = FALSE)
+# EA rejects for a single input below half its local cutoff,
+# or both inputs at one coordinate below the full local cutoff.
+thresholds <- rbind(EA_single = cutoffs["EA", ] / 2,
+                    EA_both = cutoffs["EA", ],
+                    Pool_single = cutoffs["Pool", ])
+print(formatC(thresholds, format = "f", digits = 7), quote = FALSE)
 ```
 
 ## Seeds, saved results and reproducibility
@@ -540,7 +631,7 @@ print(formatC(TableS1_1, format = "f", digits = 4), quote = FALSE)
   to each group in the full design registry. Within a group, the
   observed data and conditional reference draws use separate
   substreams. Filter via `families` to retain the original streams.
-- The component study uses seed `20261119` with Mersenne-Twister,
+- The component study for S6.1 and S6.2 uses seed `20261119` with Mersenne-Twister,
   Inversion and Rejection.
 - To inspect per-group seed states and runtime information, use
   `result$seeds` and `result$session` for the fixed run, and the

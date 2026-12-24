@@ -1,3 +1,4 @@
+# Tables S8.1 (diagonal and ridge) and S9.1 (marginal comparisons).
 # Run from simulations/ with Rscript --vanilla EA_supplement.R
 # Use --replay to regenerate every rank from the original design streams.
 # Add --fast to skip unused Gaussian draws with the optional Rcpp helper.
@@ -152,10 +153,10 @@ stopifnot(nrow(z) == 36L, sum(z$setting == "null") == 14L)
 # Keep the archive order and put all null groups below the power rows.
 z <- z[order(z$setting == "null"), ]
 write.csv(z[,c("group","setting","EA_K","EA_W","SD","ridge_0.01","ridge_0.1","ridge_1","ridge_10")],
-          file.path(out,"Table_S9_1.csv"), row.names=FALSE)
+          file.path(out,"Table_S8_1.csv"), row.names=FALSE)
 write.csv(z[,c("group","setting","EA_K","HCstar_K","HCplus_K","CCT_K",
                "EA_W","HCstar_W","HCplus_W","CCT_W","CQ")],
-          file.path(out,"Table_S10_1.csv"), row.names=FALSE)
+          file.path(out,"Table_S9_1.csv"), row.names=FALSE)
 write.csv(do.call(rbind,paired), file.path(out,"paired_differences.csv"), row.names=FALSE)
 write.csv(seeds, file.path(out,"seeds.csv"), row.names=FALSE)
 if (replay) saveRDS(ranks, ranks_file)

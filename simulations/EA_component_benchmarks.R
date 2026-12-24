@@ -1,5 +1,6 @@
 # Analytic EA versus benchmarks built from the same marginal and adjusted p-values.
-# Source this file, then call run_component_benchmarks(). No simulation runs on source.
+# Tables S6.1 and S6.2 use run_component_benchmarks(). Table S7.1 uses
+# run_power_comparison(). Sourcing this file runs no simulations.
 
 component_designs <- function() {
   equicor <- function(b, rho) (1 - rho) * diag(b) + matrix(rho, b, b)
@@ -135,3 +136,128 @@ run_component_benchmarks <- function(R = 1000L, alpha = .05, seed = 20261119L) {
 # results <- run_component_benchmarks()
 # print(results$power, row.names = FALSE)
 # print(results$type1, row.names = FALSE)
+
+# Table S7.1. Power with an independent Wishart scatter matrix.
+# The two terms in the bound are maxima of individual rejection probabilities.
+# The bound concerns the analytic EA rule, before any Monte Carlo calibration.
+wishart_power_bound <- function(mu, Sigma, n, alpha = .05) {
+  d <- length(mu)
+  stopifnot(d >= 2L, all(dim(Sigma) == c(d, d)), n >= d, alpha > 0, alpha < 1)
+  nu <- n - d + 1L
+  Omega <- chol2inv(chol(Sigma))
+  m <- mu / sqrt(diag(Sigma))
+  b <- drop(Omega %*% mu) / sqrt(diag(Omega))
+  cutoff <- alpha / (2 * d)
+  hm <- qf(cutoff, 1, n, lower.tail = FALSE)
+  ha <- qf(cutoff, 1, nu, lower.tail = FALSE)
+  marginal <- pf(hm, 1, n, ncp = m^2, lower.tail = FALSE)
+
+  # Mix the squared adjusted statistic's noncentral F tail over V/(U + V).
+  # Conditional on Poisson count j this ratio is beta. Omitted mass <= 1e-13.
+  adjusted <- rep(cutoff, d)
+  for (i in which(b != 0)) {
+    lambda_minus <- drop(crossprod(mu[-i], solve(Sigma[-i, -i, drop = FALSE], mu[-i])))
+    j <- 0:qpois(1e-13, lambda_minus / 2, lower.tail = FALSE)
+    mass <- dpois(j, lambda_minus / 2)
+    integrand <- function(z) {
+      density <- vapply(z, function(y) {
+        sum(mass * dbeta(y, (nu + 1) / 2, (d - 1) / 2 + j))
+      }, numeric(1))
+      density * pf(ha, 1, nu, ncp = b[i]^2 * z, lower.tail = FALSE)
+    }
+    adjusted[i] <- integrate(integrand, 0, 1, abs.tol = 1e-11, rel.tol = 1e-10)$value
+  }
+  c(marginal_bound = max(marginal), adjusted_bound = max(adjusted),
+    EA_bound = max(marginal, adjusted))
+}
+
+# Locate the saved input relative to this script when sourced from another folder.
+.ea_component_dir <- local({
+  files <- unlist(lapply(sys.frames(), function(f) f$ofile), use.names = FALSE)
+  if (length(files)) dirname(normalizePath(tail(files, 1L))) else getwd()
+})
+
+run_power_comparison <- function(bundle_dir = .ea_component_dir,
+                                 designs = c("M5", "C1", "C3")) {
+  # The fixed study uses separate streams from the D1-D5 benchmarks above.
+  # Reuse its calibrated counts and replay only its observed samples for analytic EA.
+  sys.source(file.path(bundle_dir, "EA_simulations.R"), envir = environment())
+  fixed <- readRDS(file.path(bundle_dir, "results", "fixed_R1000_B99.rds"))
+  alpha <- fixed$alpha
+  stopifnot(fixed$master_seed == 20261118L, fixed$R == 1000L, fixed$B == 99L,
+            alpha == .05, length(designs) > 0, all(designs %in% names(fixed$designs$groups)))
+
+  old_kind <- RNGkind()
+  old_seed <- get0(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+  on.exit({
+    do.call(RNGkind, as.list(old_kind))
+    if (is.null(old_seed)) rm(".Random.seed", envir = .GlobalEnv)
+    else assign(".Random.seed", old_seed, envir = .GlobalEnv)
+  })
+  RNGkind("L'Ecuyer-CMRG", "Inversion", "Rejection")
+
+  rows <- list()
+  for (id in designs) {
+    g <- fixed$designs$groups[[id]]
+    mu <- g$means[[id]]
+    S <- g$Sigma
+    root <- chol(S)
+    n <- g$n
+    d <- nrow(S)
+    nu <- n - d + 1L
+    stopifnot(length(mu) == d)
+    bounds <- wishart_power_bound(mu, S, n, alpha)
+
+    # Exact unconditional power of classical Hotelling's test.
+    lambda <- drop(crossprod(mu, solve(S, mu)))
+    critical <- qf(alpha, d, nu, lower.tail = FALSE)
+    exact <- pf(critical, d, nu, ncp = lambda, lower.tail = FALSE)
+
+    # Each setting has one observed-data substream and one reference substream.
+    # The null comes first. The stride skips the other settings in the same group.
+    seed <- fixed$seeds[fixed$seeds$group == id, ]
+    stopifnot(nrow(seed) == 1L, seed$master_seed == fixed$master_seed,
+              seed$substreams_per_replicate == 2L * (1L + length(g$means)))
+    state <- as.integer(unlist(seed[paste0("state", 1:7)]))
+    for (k in seq_len(2L * match(id, names(g$means)))) {
+      state <- parallel::nextRNGSubStream(state)
+    }
+    reject <- logical(fixed$R)
+    for (r in seq_len(fixed$R)) {
+      assign(".Random.seed", state, envir = .GlobalEnv)
+      Y <- draw_gaussian_rows(n + 1L, S, root)
+      A <- crossprod(sweep(Y, 2L, colMeans(Y), "-"))
+      X <- drop(draw_gaussian_rows(1L, S, root)) + mu
+      pq <- sample_component_inputs(matrix(X, ncol = 1L), A, n)
+      reject[r] <- component_pvalues(pq$P[, 1], pq$Q[, 1])["EA"] <= alpha
+      for (k in seq_len(seed$substreams_per_replicate)) {
+        state <- parallel::nextRNGSubStream(state)
+      }
+    }
+
+    # In Setting W the saved "Quadratic" score is n X' A^(-1) X.
+    # Its conditional rank test and the classical F test use different cutoffs.
+    methods <- c("EA", "MinP", "Z-Max", "Quadratic")
+    a <- fixed$estimates
+    a <- a[a$group == id & a$setting == id & a$panel == "unknown" &
+             a$method %in% methods, ]
+    a <- a[order(match(a$method, methods)), ]
+    stopifnot(nrow(a) == 4L, all(a$method == methods), all(a$failed_calibrations == 0L),
+              all(a$R == fixed$R), all(a$B == fixed$B), all(a$alpha == alpha),
+              all(a$rejections / fixed$R == a$estimate))
+    power <- a$rejections / fixed$R
+    rows[[id]] <- data.frame(design = id, as.list(bounds), analytic_EA = mean(reject),
+                             exact_Hotelling = exact, rank_EA = power[1],
+                             rank_MinP = power[2], rank_ZMax = power[3],
+                             rank_Hotelling = power[4])
+  }
+  do.call(rbind, unname(rows))
+}
+
+# From the simulations folder, reproduce Table S7.1 in manuscript order.
+# source("EA_component_benchmarks.R")
+# power <- run_power_comparison()
+# table_s7 <- power[, c("design", "EA_bound", "analytic_EA", "exact_Hotelling",
+#                       "rank_EA", "rank_MinP", "rank_ZMax", "rank_Hotelling")]
+# print(table_s7, digits = 4, row.names = FALSE)
+# write.csv(table_s7, "results/supplement/Table_S7_1.csv", row.names = FALSE)

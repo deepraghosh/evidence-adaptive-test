@@ -1,6 +1,6 @@
 # Real data analysis
 
-This folder reproduces the TCGA protein-profile comparisons from the original patient-level observations. The data originate from [NCI’s TCGA program](https://www.cancer.gov/ccg/research/genome-sequencing/tcga). Run `RUN_data_analysis.R` to calculate the $p$-values for the colorectal and stomach-cancer examples and compare them with the included reference results.
+This folder reproduces **Table S1.1** in Section S1, *Data Analysis Illustration*, from the original patient-level observations. The data originate from [NCI’s TCGA program](https://www.cancer.gov/ccg/research/genome-sequencing/tcga). Run `RUN_data_analysis.R` to calculate the $p$-values for the colorectal and stomach-cancer examples and compare them with the included reference results.
 
 The analysis tests equality of two population mean vectors,
 
@@ -50,7 +50,7 @@ source("/path/to/evidence-adaptive-test/real data analysis/RUN_data_analysis.R")
 
 The driver locates the other files relative to its own saved location.
 
-## Read and optionally save the results
+## Read and optionally save Table S1.1
 
 After a successful run, inspect:
 
@@ -100,7 +100,7 @@ EA, Z-Max, Feng-COM, MinP, and Quadratic use this scaled mean difference and wit
 |---|---|
 | EA | Analytic finite-sample Gaussian–Wishart calibration under the common-covariance model. |
 | MinP | Bonferroni combination of marginal Student $p$-values under that model. |
-| Quadratic | Exact Gaussian-model F calibration. |
+| Quadratic (Hotelling) | The Hotelling row in Table S1.1 uses the exact Gaussian-model F calibration. |
 | Z-Max | Asymptotic Gumbel approximation, with conditions on dependence and precision estimation. |
 | Feng-COM | Retained summary-based statistic with asymptotic calibration. |
 | QCQ | Documented two-sample adaptation: a Chen–Qin quadratic base with the retained maximum/higher-criticism enhancement and provisional normal calibration. |
